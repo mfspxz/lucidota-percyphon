@@ -16,6 +16,7 @@
 //! Epistemic note: persona vectors are deterministic *scaffolding*, never entity
 //! truth (RFC-090 / SLOP-LAWS: AUTHORITY_LEAK is slop).
 
+mod organelle;
 pub mod dispatch;
 pub mod engine;
 pub mod epigenome;

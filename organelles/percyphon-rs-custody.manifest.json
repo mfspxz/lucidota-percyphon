@@ -1,0 +1,271 @@
+{
+  "authority": {
+    "declared_valence": "candidate",
+    "granted_capabilities": [],
+    "mutation_class": "write",
+    "required_capability": null
+  },
+  "codon": "pv",
+  "contracts": [
+    {
+      "description": "generate, persist (idempotent by vuuid), emit a mint receipt (seed never lands in the receipt)",
+      "input_schema": {
+        "properties": {
+          "db_path": {
+            "type": "string"
+          },
+          "env": {
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "receipts_path": {
+            "type": "string"
+          },
+          "seed_phrase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "db_path",
+          "receipts_path",
+          "seed_phrase"
+        ],
+        "type": "object"
+      },
+      "mutation_class": "write",
+      "op": "mint",
+      "required_capability": "percyphon.custody.write"
+    },
+    {
+      "description": "auto-mint dispatch: stable persona index derived from run_id (sha256 -> u32), idempotent per run",
+      "input_schema": {
+        "properties": {
+          "db_path": {
+            "type": "string"
+          },
+          "env": {
+            "type": "string"
+          },
+          "receipts_path": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "seed_phrase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "db_path",
+          "receipts_path",
+          "seed_phrase",
+          "env",
+          "run_id"
+        ],
+        "type": "object"
+      },
+      "mutation_class": "write",
+      "op": "mint_for_run",
+      "required_capability": "percyphon.custody.write"
+    },
+    {
+      "description": "hydrate a persona for use; REFUSES archived (burned) personas",
+      "input_schema": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "db_path": {
+            "type": "string"
+          },
+          "receipts_path": {
+            "type": "string"
+          },
+          "vuuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "db_path",
+          "receipts_path",
+          "vuuid"
+        ],
+        "type": "object"
+      },
+      "mutation_class": "write",
+      "op": "hydrate",
+      "required_capability": "percyphon.custody.write"
+    },
+    {
+      "description": "transition lifecycle state (Archived is terminal; restore is the way back)",
+      "input_schema": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "db_path": {
+            "type": "string"
+          },
+          "receipts_path": {
+            "type": "string"
+          },
+          "state": {
+            "description": "active|borrowed|deprecated|archived",
+            "type": "string"
+          },
+          "vuuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "db_path",
+          "receipts_path",
+          "vuuid",
+          "state"
+        ],
+        "type": "object"
+      },
+      "mutation_class": "write",
+      "op": "set_state",
+      "required_capability": "percyphon.custody.write"
+    },
+    {
+      "description": "flip a slot's epigenome bit (e.g. after a WAF burn)",
+      "input_schema": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "db_path": {
+            "type": "string"
+          },
+          "receipts_path": {
+            "type": "string"
+          },
+          "slot": {
+            "maximum": 127,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vuuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "db_path",
+          "receipts_path",
+          "vuuid",
+          "slot"
+        ],
+        "type": "object"
+      },
+      "mutation_class": "write",
+      "op": "deprecate_slot",
+      "required_capability": "percyphon.custody.write"
+    },
+    {
+      "description": "retire a persona to Valhalla (terminal) with a reason",
+      "input_schema": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "db_path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "receipts_path": {
+            "type": "string"
+          },
+          "vuuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "db_path",
+          "receipts_path",
+          "vuuid",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "mutation_class": "write",
+      "op": "archive",
+      "required_capability": "percyphon.custody.write"
+    },
+    {
+      "description": "audited restore of a Valhalla snapshot back to Active",
+      "input_schema": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "audit_note": {
+            "type": "string"
+          },
+          "db_path": {
+            "type": "string"
+          },
+          "receipts_path": {
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vuuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "db_path",
+          "receipts_path",
+          "vuuid",
+          "version",
+          "audit_note"
+        ],
+        "type": "object"
+      },
+      "mutation_class": "write",
+      "op": "restore",
+      "required_capability": "percyphon.custody.write"
+    },
+    {
+      "description": "verify the hash chain of the receipt log (read-only)",
+      "input_schema": {
+        "properties": {
+          "receipts_path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "receipts_path"
+        ],
+        "type": "object"
+      },
+      "mutation_class": "read_only",
+      "op": "verify_receipts"
+    }
+  ],
+  "description": "persona custody, long-002 rebuild: redb lifecycle + hash-chained receipt log + auto-mint dispatch",
+  "name": "percyphon-rs-custody",
+  "receipt_policy": {
+    "algorithm": "sha256",
+    "chain": true,
+    "content_addressed": true
+  },
+  "schema_version": "1",
+  "transports": [
+    "native",
+    "unix_socket",
+    "mcp",
+    "rest"
+  ],
+  "version": "1.0.0"
+}
