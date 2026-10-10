@@ -5,7 +5,7 @@
     "mutation_class": "write",
     "required_capability": null
   },
-  "codon": "pv",
+  "codon": "px",
   "contracts": [
     {
       "description": "generate, persist (idempotent by vuuid), emit a mint receipt (seed never lands in the receipt)",

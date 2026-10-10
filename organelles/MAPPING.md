@@ -36,7 +36,7 @@ two ops, one indivisible core.
 
 **Bespoke.** Same justification as percyphonai's kronenberg.
 
-### `percyphon-rs-custody` (`pv`) — lifecycle + receipts + dispatch, Write, Candidate
+### `percyphon-rs-custody` (`px`) — lifecycle + receipts + dispatch, Write, Candidate
 
 | Unit | Source | Op |
 |---|---|---|

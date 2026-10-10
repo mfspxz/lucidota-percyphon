@@ -94,7 +94,7 @@ fn manifest() -> OrganelleManifest {
     OrganelleManifest {
         schema_version: MANIFEST_SCHEMA_VERSION.to_string(),
         name: "percyphon-rs-custody".to_string(),
-        codon: "pv".to_string(),
+        codon: "px".to_string(),
         version: "1.0.0".to_string(),
         description: "persona custody, long-002 rebuild: redb lifecycle + hash-chained receipt log + auto-mint dispatch".to_string(),
         contracts: vec![
@@ -296,7 +296,7 @@ mod tests {
         let v = manifest_json();
         let m = validate_manifest_json(&v).expect("static manifest must validate");
         assert_eq!(m.name, "percyphon-rs-custody");
-        assert_eq!(m.codon, "pv");
+        assert_eq!(m.codon, "px");
     }
 
     #[test]
@@ -316,7 +316,7 @@ mod tests {
 
         // mint -> hydrate -> archive: lifecycle with receipts
         let minted = host
-            .call(&ctx, "pv", "mint",
+            .call(&ctx, "px", "mint",
                 serde_json::json!({"db_path": db, "receipts_path": log, "seed_phrase": "s", "env": "test", "index": 5}))
             .expect("mint");
         let vuuid = minted.get("persona").and_then(|p| p.get("vuuid")).and_then(|v| v.as_str())
@@ -324,11 +324,11 @@ mod tests {
 
         // mint_for_run: same run id -> same persona (idempotent), index derived from run_id
         let r1 = host
-            .call(&ctx, "pv", "mint_for_run",
+            .call(&ctx, "px", "mint_for_run",
                 serde_json::json!({"db_path": db, "receipts_path": log, "seed_phrase": "s", "env": "test", "run_id": "run-9"}))
             .expect("mint_for_run");
         let r2 = host
-            .call(&ctx, "pv", "mint_for_run",
+            .call(&ctx, "px", "mint_for_run",
                 serde_json::json!({"db_path": db, "receipts_path": log, "seed_phrase": "s", "env": "test", "run_id": "run-9"}))
             .expect("mint_for_run again");
         assert_eq!(
@@ -338,24 +338,24 @@ mod tests {
         );
 
         let hyd = host
-            .call(&ctx, "pv", "hydrate", serde_json::json!({"db_path": db, "receipts_path": log, "vuuid": vuuid}))
+            .call(&ctx, "px", "hydrate", serde_json::json!({"db_path": db, "receipts_path": log, "vuuid": vuuid}))
             .expect("hydrate");
         assert!(hyd.get("persona").and_then(|p| p.get("vuuid")).and_then(|v| v.as_str()).is_some());
 
         let arch = host
-            .call(&ctx, "pv", "archive",
+            .call(&ctx, "px", "archive",
                 serde_json::json!({"db_path": db, "receipts_path": log, "vuuid": vuuid, "reason": "waf-burn test"}))
             .expect("archive");
         assert_eq!(arch.get("archived"), Some(&Value::Bool(true)));
 
         // hydration REFUSES archived personas
         assert!(host
-            .call(&ctx, "pv", "hydrate", serde_json::json!({"db_path": db, "receipts_path": log, "vuuid": vuuid}))
+            .call(&ctx, "px", "hydrate", serde_json::json!({"db_path": db, "receipts_path": log, "vuuid": vuuid}))
             .is_err());
 
         // receipt chain verifies
         let vr = host
-            .call(&ctx, "pv", "verify_receipts", serde_json::json!({"receipts_path": log}))
+            .call(&ctx, "px", "verify_receipts", serde_json::json!({"receipts_path": log}))
             .expect("verify_receipts");
         assert_eq!(vr.get("ok"), Some(&Value::Bool(true)));
         assert!(vr.get("count").and_then(|v| v.as_u64()).unwrap_or(0) >= 4);
@@ -363,10 +363,10 @@ mod tests {
         // write op without the capability is denied
         let ro_ctx = CallContext::new("wave3-ro", vec![]);
         assert!(host
-            .call(&ro_ctx, "pv", "mint", serde_json::json!({"db_path": db, "receipts_path": log, "seed_phrase": "s", "index": 6}))
+            .call(&ro_ctx, "px", "mint", serde_json::json!({"db_path": db, "receipts_path": log, "seed_phrase": "s", "index": 6}))
             .is_err());
 
-        assert!(host.call(&ctx, "pv", "bogus", serde_json::json!({})).is_err());
+        assert!(host.call(&ctx, "px", "bogus", serde_json::json!({})).is_err());
         let _ = std::fs::remove_file(&db);
         let _ = std::fs::remove_file(&log);
 
@@ -374,4 +374,5 @@ mod tests {
         assert!(n >= 9, "register + 8 calls = >=9 receipts, got {n}");
     }
 }
+
 
