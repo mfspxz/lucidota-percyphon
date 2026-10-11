@@ -45,3 +45,14 @@
 
 ## Top critical issues
 - Pre-existing organelle-host digest/hmac version drift blocks the longtail/rust workspace build from clean. Affects all rust/ crates equally. The untracked ~/workspace/longtail/rust/Cargo.lock pins hmac 0.12.1 while organelle-host requires 0.13.0 (digest trait drift) — clean workspace builds fail. organelle-host builds fine in its own workspace; hmac 0.13.0 is in the cargo cache. Recommended follow-up (out of this slice's scope — shared state, organelles slice owns the dep): `cargo update -p hmac --precise 0.13.0` in ~/workspace/longtail/rust.
+
+## BRUTAL-AUDIT ROLLOUT ROUND 2 — LANE 1 (2026-10-10)
+
+**Scope:** resolve organelle-host/hmac build collision + CallOk API fallout.
+**Pin strategy:** hmac 0.12.1 estate-wide — see `~/workspace/dogfood/audit/rollout/HMAC-PIN-STRATEGY.md`.
+
+**This repo:**
+- Commit(s): 75c67c1
+- Tests: 39/39
+- Change: CallOk API: fp.is_object() => fp.output.is_object() (compiler-suggested).
+- Method: mechanical, test-only, zero behavior change. Selective staging; lane WIP (if any) left untouched.
