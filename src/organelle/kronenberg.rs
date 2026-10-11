@@ -152,6 +152,7 @@ impl Organelle for Kronenberg {
 
 #[cfg(test)]
 mod tests {
+    // TEST-CLASS: MIXED (R-7). Property: registration/serving behavior through the organelle host. Change-detection: static_manifest_validates pins the manifest JSON to the Rust code — expect breakage on manifest edits, not behavior changes. Never rewrite a property expectation to match a behavior change without adversarial sign-off.
     use super::*;
     use organelle_host::Host;
     use organelle_manifest::validate_manifest_json;
@@ -197,8 +198,8 @@ mod tests {
                 serde_json::json!({"base": base, "borrows": [{"source": src, "component": "FACE"}]}),
             )
             .expect("wear");
-        let persona_out = worn.get("persona").expect("persona");
-        let links = worn.get("links").and_then(|v| v.as_array()).expect("links");
+        let persona_out = worn.output.get("persona").expect("persona");
+        let links = worn.output.get("links").and_then(|v| v.as_array()).expect("links");
         assert_eq!(links.len(), 1);
         assert_eq!(links[0].get("component_type").and_then(|v| v.as_str()), Some("FACE"));
         let cslots = persona_out.get("slots").and_then(|s| s.as_array()).unwrap();
@@ -209,7 +210,7 @@ mod tests {
         let v = host
             .call(&ctx, "pq", "verify_link", serde_json::json!({"link": links[0], "source": src}))
             .expect("verify_link");
-        assert_eq!(v.get("ok"), Some(&Value::Bool(true)));
+        assert_eq!(v.output.get("ok"), Some(&Value::Bool(true)));
 
         assert!(host
             .call(&ctx, "pq", "wear", serde_json::json!({"base": base, "borrows": [{"source": src, "component": "NOSE"}]}))

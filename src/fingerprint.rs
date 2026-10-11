@@ -5,6 +5,13 @@
 //! personas yield different coherent fingerprints (swarm rotates identity).
 //! Coherence over synthesis: SELECT from real-world component pools keyed by the
 //! persona's slot coordinates — never synthesize impossible combos.
+//!
+//! ## R-2 honesty bounds (2026-10-10 brutal audit)
+//!
+//! Catches: deterministic-derivation integrity (same persona → same
+//! fingerprint; no impossible UA/platform combos). CANNOT catch: real-world
+//! linkability, bot-detection evasion, cross-session correlation. Component
+//! pools are sampled, not exhaustive. Hardening past this bound FROZEN.
 
 use crate::engine::Persona;
 use serde::{Deserialize, Serialize};
@@ -91,6 +98,7 @@ impl Fingerprint {
 
 #[cfg(test)]
 mod tests {
+    // TEST-CLASS: PROPERTY (R-7). Invariants stated without implementation terms (determinism, roundtrips, refusal/acceptance behavior). Not golden snapshots: a failure means the invariant broke, not that output drifted. Never rewrite an expectation to match a behavior change without adversarial sign-off.
     use super::*;
     use crate::engine::PersonaGenerator;
 

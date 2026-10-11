@@ -276,6 +276,7 @@ impl Organelle for Custody {
 
 #[cfg(test)]
 mod tests {
+    // TEST-CLASS: MIXED (R-7). Property: registration/serving behavior through the organelle host. Change-detection: static_manifest_validates pins the manifest JSON to the Rust code — expect breakage on manifest edits, not behavior changes. Never rewrite a property expectation to match a behavior change without adversarial sign-off.
     use super::*;
     use organelle_host::Host;
     use organelle_manifest::validate_manifest_json;
@@ -319,7 +320,7 @@ mod tests {
             .call(&ctx, "px", "mint",
                 serde_json::json!({"db_path": db, "receipts_path": log, "seed_phrase": "s", "env": "test", "index": 5}))
             .expect("mint");
-        let vuuid = minted.get("persona").and_then(|p| p.get("vuuid")).and_then(|v| v.as_str())
+        let vuuid = minted.output.get("persona").and_then(|p| p.get("vuuid")).and_then(|v| v.as_str())
             .expect("mint returns persona").to_string();
 
         // mint_for_run: same run id -> same persona (idempotent), index derived from run_id
@@ -332,21 +333,21 @@ mod tests {
                 serde_json::json!({"db_path": db, "receipts_path": log, "seed_phrase": "s", "env": "test", "run_id": "run-9"}))
             .expect("mint_for_run again");
         assert_eq!(
-            r1.get("persona").and_then(|p| p.get("vuuid")),
-            r2.get("persona").and_then(|p| p.get("vuuid")),
+            r1.output.get("persona").and_then(|p| p.get("vuuid")),
+            r2.output.get("persona").and_then(|p| p.get("vuuid")),
             "same run id -> same persona"
         );
 
         let hyd = host
             .call(&ctx, "px", "hydrate", serde_json::json!({"db_path": db, "receipts_path": log, "vuuid": vuuid}))
             .expect("hydrate");
-        assert!(hyd.get("persona").and_then(|p| p.get("vuuid")).and_then(|v| v.as_str()).is_some());
+        assert!(hyd.output.get("persona").and_then(|p| p.get("vuuid")).and_then(|v| v.as_str()).is_some());
 
         let arch = host
             .call(&ctx, "px", "archive",
                 serde_json::json!({"db_path": db, "receipts_path": log, "vuuid": vuuid, "reason": "waf-burn test"}))
             .expect("archive");
-        assert_eq!(arch.get("archived"), Some(&Value::Bool(true)));
+        assert_eq!(arch.output.get("archived"), Some(&Value::Bool(true)));
 
         // hydration REFUSES archived personas
         assert!(host
@@ -357,8 +358,8 @@ mod tests {
         let vr = host
             .call(&ctx, "px", "verify_receipts", serde_json::json!({"receipts_path": log}))
             .expect("verify_receipts");
-        assert_eq!(vr.get("ok"), Some(&Value::Bool(true)));
-        assert!(vr.get("count").and_then(|v| v.as_u64()).unwrap_or(0) >= 4);
+        assert_eq!(vr.output.get("ok"), Some(&Value::Bool(true)));
+        assert!(vr.output.get("count").and_then(|v| v.as_u64()).unwrap_or(0) >= 4);
 
         // write op without the capability is denied
         let ro_ctx = CallContext::new("wave3-ro", vec![]);

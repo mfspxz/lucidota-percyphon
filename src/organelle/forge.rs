@@ -135,6 +135,7 @@ impl Organelle for Forge {
 
 #[cfg(test)]
 mod tests {
+    // TEST-CLASS: MIXED (R-7). Property: registration/serving behavior through the organelle host. Change-detection: static_manifest_validates pins the manifest JSON to the Rust code — expect breakage on manifest edits, not behavior changes. Never rewrite a property expectation to match a behavior change without adversarial sign-off.
     use super::*;
     use organelle_host::Host;
     use organelle_manifest::validate_manifest_json;
@@ -167,9 +168,9 @@ mod tests {
         let input = serde_json::json!({"seed": "wave3-test-seed", "env": "test", "index": 7});
 
         let p1 = host.call(&ctx, "pg", "generate", input.clone()).expect("generate");
-        assert!(p1.get("vuuid").and_then(|v| v.as_str()).map(|s| !s.is_empty()).unwrap_or(false));
+        assert!(p1.output.get("vuuid").and_then(|v| v.as_str()).map(|s| !s.is_empty()).unwrap_or(false));
         let p2 = host.call(&ctx, "pg", "generate", input.clone()).expect("generate again");
-        assert_eq!(p1, p2, "generation must be deterministic");
+        assert_eq!(p1.output, p2.output, "generation must be deterministic");
 
         let fp = host.call(&ctx, "pg", "fingerprint", input).expect("fingerprint");
         assert!(fp.is_object());
