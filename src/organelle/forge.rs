@@ -173,7 +173,7 @@ mod tests {
         assert_eq!(p1.output, p2.output, "generation must be deterministic");
 
         let fp = host.call(&ctx, "pg", "fingerprint", input).expect("fingerprint");
-        assert!(fp.is_object());
+        assert!(fp.output.is_object());
 
         assert!(host.call(&ctx, "pg", "bogus", serde_json::json!({})).is_err());
 
