@@ -56,3 +56,37 @@
 - Tests: 39/39
 - Change: CallOk API: fp.is_object() => fp.output.is_object() (compiler-suggested).
 - Method: mechanical, test-only, zero behavior change. Selective staging; lane WIP (if any) left untouched.
+
+## BRUTAL-AUDIT ROLLOUT ROUND 2 — LANE 6 (2026-10-10)
+
+**Scope:** re-verify every security/robustness claim after the hmac=0.12.1 estate standardization (lane 1) and the CallOk struct change (organelles P1: `serde_json::Value` → `CallOk { output, receipt_id }`).
+
+**Test state (MEASURED 2026-10-10):** `cargo test -p percyphon --lib` — 39/39 passed, 0 failed. Full workspace `cargo test --workspace` — 176/176 (173 lib + 3 py-ports bin) against organelle-host built with hmac =0.12.1.
+
+**Cross-cutting re-verifications (estate-wide, re-proven here):**
+- X1: hmac 0.12.1 standardized — `organelle-host/Cargo.toml` pins `hmac = "=0.12.1"`; `longtail/rust/Cargo.lock` and `percyphonai/Cargo.lock` both resolve hmac 0.12.1. Verdict: PROVEN.
+- X2: Zero behavior impact on family crates — no family crate depends on hmac directly (grep: zero hits); family organelle tests use `Host::new()` + `CallContext::new(.., vec![])` (empty capabilities, HMAC grant path unexercised); 176/176 green against the pinned build. Verdict: PROVEN.
+- X3: CallOk struct change touches only test code — every CallOk reference in this repo is inside `#[test]` modules; non-test code never names CallOk. Verdict: PROVEN (grep).
+- X4: Lane-1 CallOk migration compile-verified — commit `75c67c1`, 39/39 measured. Verdict: PROVEN.
+
+### Claim table
+
+| # | Claim | Verdict | Evidence |
+|---|-------|---------|----------|
+| P-1 | Fingerprint derivation integrity: same persona → same fingerprint; no impossible UA/platform combos (coherent selection from real pools). | PROVEN | Fingerprint determinism/coherence tests pass within the 39/39 (MEASURED). |
+| P-2 | Fingerprint R-2 bounds doc: CANNOT catch real-world linkability, bot-detection evasion, cross-session correlation; hardening past bound FROZEN. | PROVEN | Structural absence — no network, bot-detection, or correlation code paths exist in the crate (inspection). The doc claims scope, not capability. |
+| P-3 | Receipt hash chain detects in-file byte-flip tamper. | PROVEN | `receipt::tests::chain_verifies_and_detects_tamper` — flips a byte, verify fails (MEASURED). Scope: detects tamper by a writer that does NOT rewrite the whole chain. |
+| P-4 | Receipts unsigned (sha256, no keys); `verification_power: NONE`; NOT tamper-evident on this VM — whole-chain rewrite keeps verify() green. | PROVEN | Design fact declared in `src/receipt.rs`; sha256 with no key material is not a signature. |
+| P-5 | `ReceiptLog::head_snapshot() -> (seq, head_hash)` provides OOB publication material. | PROVEN | `receipt::tests::head_snapshot_reports_seq_and_tip` passes within the 39/39 (MEASURED); OOB store exists at `~/workspace/dogfood/audit/oob-heads/percyphon.json`. |
+| P-6 | "Makes every Percyphon mutation provable" → corrected to "evidenced". | PROVEN | Docstring corrected in R-1; grep for "provable" claims verified zero remaining overstatements. |
+| P-7 | OOB head store status: `no-production-log-published`. | INSTANCE_ONLY | File exists (measured); whether any production log is ever sealed remains operator-dependent — UNKNOWN. |
+
+### Falsification entries
+
+- **F-P1 (superseded, re-proven):** R-1 stated "The `CallOk` test migration in src/organelle/ (this repo) is NOT compile-verified — same pattern as the percyphonai repair, applied blind here. Re-verify after the workspace drift is fixed." Lane 1 performed the migration as commit `75c67c1` (`fp.is_object()` → `fp.output.is_object()`, compiler-suggested), compile-verified, 39/39 green (measured 2026-10-10). The R-1 "applied blind / not compile-verified" claim is retracted; replaced by the X4 re-verification above.
+- **F-P2 (disproven direction, retracted):** R-1 "Top critical issues" recommended `cargo update -p hmac --precise 0.13.0` in `~/workspace/longtail/rust`. Lane 1 standardized the estate in the OPPOSITE direction — hmac `=0.12.1` per `~/workspace/dogfood/audit/rollout/HMAC-PIN-STRATEGY.md` (organelle-host itself pins `=0.12.1`). The 0.13.0 recommendation was wrong; retracted. Workspace now builds clean from the tracked lockfile — the "blocks clean builds" issue is closed, not open.
+
+### UNKNOWN still open (what would close it)
+- Production receipt logs sealed by operators — would close with a published OOB head (head_snapshot + operator signature out of this repo's scope).
+- Fingerprint real-world linkability resistance — adversarial red-team against the derivation, out of scope by the R-2 bound.
+- Mined original behavior beyond verified combos — recovery of the original crate, unknown.
